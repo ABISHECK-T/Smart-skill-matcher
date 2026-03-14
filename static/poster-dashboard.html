@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poster Dashboard - Internship Skill Matcher</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="nav-content">
+                <h1 class="logo">🏢 Internship Poster Dashboard</h1>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-content">
+            <aside class="sidebar">
+                <button class="sidebar-btn active" onclick="switchView('add-internship')">Post Internship</button>
+                <button class="sidebar-btn" onclick="switchView('my-internships')">My Postings</button>
+                <button class="sidebar-btn" onclick="switchView('all-students')">All Students</button>
+            </aside>
+
+            <main class="main-content">
+                <!-- Add Internship View -->
+                <section id="add-internship-view" class="view-section active">
+                    <h2>Post a New Internship</h2>
+                    <form id="internshipForm" class="registration-form">
+                        <div class="form-group">
+                            <label for="roleTitle">Role Title</label>
+                            <input type="text" id="roleTitle" placeholder="e.g., Full Stack Developer Intern" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="requiredSkills">Required Skills (comma separated)</label>
+                            <input type="text" id="requiredSkills" placeholder="e.g., Python, React, Node.js, MongoDB" required>
+                            <small>Separate skills with commas</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="minimumCGPA">Minimum CGPA</label>
+                            <input type="number" id="minimumCGPA" placeholder="e.g., 7.5" step="0.01" min="0" max="10" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="stipend">Monthly Stipend (₹)</label>
+                            <input type="number" id="stipend" placeholder="e.g., 10000" step="100" min="0" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Post Internship</button>
+                        <div id="internshipMessage" class="message"></div>
+                    </form>
+                </section>
+
+                <!-- My Internships View -->
+                <section id="my-internships-view" class="view-section">
+                    <h2>My Internship Postings</h2>
+                    <button class="btn btn-primary" onclick="loadMyInternships()">Refresh</button>
+                    <div id="myInternshipsList" class="internships-grid" style="margin-top: 2rem;">
+                        <p>Click refresh to load your postings...</p>
+                    </div>
+                </section>
+
+                <!-- All Students View -->
+                <section id="all-students-view" class="view-section">
+                    <h2>All Registered Students</h2>
+                    <button class="btn btn-primary" onclick="loadAllStudents()">Refresh</button>
+                    <div id="studentsList" class="students-list" style="margin-top: 2rem;">
+                        <p>Click refresh to load students...</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = localStorage.getItem('sessionId');
+        
+        if (!sessionId) {
+            window.location.href = '/';
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.sidebar-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(viewName + '-view').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const internshipForm = document.getElementById('internshipForm');
+            if (internshipForm) {
+                internshipForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const roleTitle = document.getElementById('roleTitle').value;
+                    const requiredSkills = document.getElementById('requiredSkills').value
+                        .split(',')
+                        .map(s => s.trim())
+                        .filter(s => s);
+                    const minimumCGPA = parseFloat(document.getElementById('minimumCGPA').value);
+                    const stipend = parseFloat(document.getElementById('stipend').value);
+                    
+                    try {
+                        const response = await fetch('/api/add-internship', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                session_id: sessionId,
+                                role_title: roleTitle,
+                                required_skills: requiredSkills,
+                                minimum_cgpa: minimumCGPA,
+                                stipend: stipend
+                            })
+                        });
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            document.getElementById('internshipMessage').textContent = 'Internship posted successfully!';
+                            document.getElementById('internshipMessage').classList.add('success');
+                            document.getElementById('internshipForm').reset();
+                        } else {
+                            document.getElementById('internshipMessage').textContent = data.error;
+                            document.getElementById('internshipMessage').classList.remove('success');
+                        }
+                    } catch (error) {
+                        document.getElementById('internshipMessage').textContent = 'Error: ' + error.message;
+                    }
+                });
+            }
+        });
+
+        async function loadMyInternships() {
+            try {
+                const response = await fetch(`/api/poster-internships?session_id=${sessionId}`);
+                const data = await response.json();
+                
+                if (response.ok && data.internships && data.internships.length > 0) {
+                    const internshipsList = document.getElementById('myInternshipsList');
+                    internshipsList.innerHTML = data.internships
+                        .map(internship => `
+                            <div class="internship-card">
+                                <h3>${internship.role_title}</h3>
+                                <p><strong>Company:</strong> ${internship.company_name}</p>
+                                <p><strong>District:</strong> ${internship.district}</p>
+                                <p><strong>Required Skills:</strong> ${internship.required_skills.join(', ')}</p>
+                                <p><strong>Minimum CGPA:</strong> ${internship.minimum_cgpa}</p>
+                                <p><strong>Stipend:</strong> ₹${internship.stipend}/month</p>
+                            </div>
+                        `)
+                        .join('');
+                } else {
+                    document.getElementById('myInternshipsList').innerHTML = '<p>No internships posted yet.</p>';
+                }
+            } catch (error) {
+                document.getElementById('myInternshipsList').innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function loadAllStudents() {
+            try {
+                const response = await fetch('/api/students');
+                const data = await response.json();
+                
+                if (response.ok && data.students && data.students.length > 0) {
+                    const studentsList = document.getElementById('studentsList');
+                    studentsList.innerHTML = data.students
+                        .map(student => `
+                            <div class="student-card">
+                                <h3>${student.name}</h3>
+                                <p><strong>Email:</strong> ${student.email}</p>
+                                <p><strong>District:</strong> ${student.district}</p>
+                                <p><strong>CGPA:</strong> ${student.cgpa}</p>
+                                <p><strong>Skills:</strong> ${student.skills && student.skills.length > 0 ? student.skills.join(', ') : 'Not added yet'}</p>
+                            </div>
+                        `)
+                        .join('');
+                } else {
+                    document.getElementById('studentsList').innerHTML = '<p>No students registered yet.</p>';
+                }
+            } catch (error) {
+                document.getElementById('studentsList').innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('sessionId');
+            localStorage.removeItem('userType');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

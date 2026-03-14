@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Internship Skill Matcher</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="nav-content">
+                <h1 class="logo">🎓 Student Dashboard</h1>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-content">
+            <aside class="sidebar">
+                <button class="sidebar-btn active" onclick="switchView('profile')">Profile</button>
+                <button class="sidebar-btn" onclick="switchView('skills')">My Skills</button>
+                <button class="sidebar-btn" onclick="switchView('matches')">Matching Internships</button>
+            </aside>
+
+            <main class="main-content">
+                <!-- Profile View -->
+                <section id="profile-view" class="view-section active">
+                    <h2>My Profile</h2>
+                    <div id="profileInfo" class="profile-card">
+                        <p>Loading profile...</p>
+                    </div>
+                </section>
+
+                <!-- Skills View -->
+                <section id="skills-view" class="view-section">
+                    <h2>Add Your Skills</h2>
+                    <form id="skillsForm" class="registration-form">
+                        <div class="form-group">
+                            <label for="skillsInput">Skills (comma separated)</label>
+                            <input type="text" id="skillsInput" placeholder="e.g., Python, JavaScript, React, Node.js, MongoDB" required>
+                            <small>Enter skills separated by commas</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Skills</button>
+                        <div id="skillsMessage" class="message"></div>
+                    </form>
+                    <div id="currentSkills" class="skills-display">
+                        <h3>Your Current Skills:</h3>
+                        <div id="skillsList" class="skills-list"></div>
+                    </div>
+                </section>
+
+                <!-- Matching Internships View -->
+                <section id="matches-view" class="view-section">
+                    <h2>Matching Internships</h2>
+                    <button class="btn btn-primary" onclick="loadMatches()">Refresh Matches</button>
+                    <div id="matchesList" class="internships-grid" style="margin-top: 2rem;">
+                        <p>Click refresh to load matching internships...</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = localStorage.getItem('sessionId');
+        
+        if (!sessionId) {
+            window.location.href = '/';
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.sidebar-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(viewName + '-view').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function loadProfile() {
+            try {
+                const response = await fetch(`/api/student-profile?session_id=${sessionId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const student = data.student;
+                    const skillsList = student.skills && student.skills.length > 0 ? student.skills.join(', ') : 'Not added yet';
+                    document.getElementById('profileInfo').innerHTML = `
+                        <div class="profile-details">
+                            <p><strong>Name:</strong> ${student.name}</p>
+                            <p><strong>Email:</strong> ${student.email}</p>
+                            <p><strong>District:</strong> ${student.district}</p>
+                            <p><strong>CGPA:</strong> ${student.cgpa}</p>
+                            <p><strong>Skills:</strong> ${skillsList}</p>
+                        </div>
+                    `;
+                    
+                    if (student.skills && student.skills.length > 0) {
+                        document.getElementById('skillsList').innerHTML = student.skills
+                            .map(skill => `<span class="skill-tag">${skill}</span>`)
+                            .join('');
+                    } else {
+                        document.getElementById('skillsList').innerHTML = '<p>No skills added yet. Go to My Skills tab to add skills.</p>';
+                    }
+                } else {
+                    document.getElementById('profileInfo').innerHTML = `<p class="error">${data.error}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('profileInfo').innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+            
+            const skillsForm = document.getElementById('skillsForm');
+            if (skillsForm) {
+                skillsForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const skillsInput = document.getElementById('skillsInput');
+                    if (!skillsInput) return;
+                    
+                    const skillsValue = skillsInput.value;
+                    const skills = skillsValue.split(',').map(s => s.trim()).filter(s => s);
+            
+                    try {
+                        const response = await fetch('/api/add-skills', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ session_id: sessionId, skills })
+                        });
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            document.getElementById('skillsMessage').textContent = 'Skills added successfully!';
+                            document.getElementById('skillsMessage').classList.add('success');
+                            document.getElementById('skillsInput').value = '';
+                            loadProfile();
+                        } else {
+                            document.getElementById('skillsMessage').textContent = data.error;
+                            document.getElementById('skillsMessage').classList.remove('success');
+                        }
+                    } catch (error) {
+                        document.getElementById('skillsMessage').textContent = 'Error: ' + error.message;
+                    }
+                });
+            }
+        });
+
+        async function loadMatches() {
+            try {
+                const response = await fetch(`/api/match-internships?session_id=${sessionId}`);
+                const data = await response.json();
+                
+                if (response.ok && data.matches && data.matches.length > 0) {
+                    const matchesList = document.getElementById('matchesList');
+                    matchesList.innerHTML = data.matches
+                        .map(match => `
+                            <div class="internship-card">
+                                <h3>${match.internship.role_title}</h3>
+                                <p><strong>Company:</strong> ${match.internship.company_name}</p>
+                                <p><strong>District:</strong> ${match.internship.district}</p>
+                                <p><strong>Required Skills:</strong> ${match.internship.required_skills.join(', ')}</p>
+                                <p><strong>Minimum CGPA:</strong> ${match.internship.minimum_cgpa}</p>
+                                <p><strong>Stipend:</strong> ₹${match.internship.stipend}/month</p>
+                                <div class="match-score">
+                                    <strong>Match Score:</strong> ${match.match_score.toFixed(1)}%
+                                </div>
+                            </div>
+                        `)
+                        .join('');
+                } else {
+                    document.getElementById('matchesList').innerHTML = '<p>No matching internships found. Add your skills first!</p>';
+                }
+            } catch (error) {
+                document.getElementById('matchesList').innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('sessionId');
+            localStorage.removeItem('userType');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

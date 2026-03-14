@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Internship Skill Matcher</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation Bar -->
+        <nav class="navbar">
+            <div class="nav-content">
+                <h1 class="logo">🎓 Internship Skill Matcher</h1>
+                <div class="nav-links">
+                    <button class="nav-btn" id="dashLogoutBtn">Logout</button>
+                    <a href="/" class="nav-btn">← Back Home</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Student Profile Section -->
+        <section class="dashboard-section">
+            <div class="student-profile-card">
+                <h2>Student Profile</h2>
+                <div id="studentProfile" class="profile-info">
+                    <!-- Profile will be populated by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Matched Internships Section -->
+        <section class="matches-section">
+            <h2>Your Matched Internships</h2>
+            <div id="matchesContainer" class="matches-container">
+                <!-- Matches will be populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- No Matches Message -->
+        <div id="noMatchesMessage" class="no-matches-message" style="display: none;">
+            <p>No internships matched your profile. Improve your skills or check back later!</p>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        // Load matches on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const loggedInUser = localStorage.getItem('loggedInUser');
+            if (!loggedInUser) {
+                window.location.href = '/';
+                return;
+            }
+            
+            const dashLogoutBtn = document.getElementById('dashLogoutBtn');
+            if (dashLogoutBtn) {
+                dashLogoutBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    localStorage.removeItem('loggedInUser');
+                    window.location.href = '/';
+                });
+            }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const email = urlParams.get('email') || loggedInUser;
+            if (email) {
+                loadMatches(email);
+            }
+        });
+    </script>
+</body>
+</html>

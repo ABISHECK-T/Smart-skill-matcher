@@ -1,0 +1,8 @@
+{
+    "company_name": "Tech Corp",
+    "role_title": "Full Stack Developer Intern",
+    "required_skills": ["Python", "JavaScript", "React", "Node.js"],
+    "minimum_cgpa": 7.5,
+    "district": "Bangalore",
+    "stipend": 30000
+}

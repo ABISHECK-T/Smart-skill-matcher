@@ -1,0 +1,7 @@
+{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "district": "Bangalore",
+    "skills": ["Python", "JavaScript", "React"],
+    "cgpa": 8.5
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Priya Singh",
+  "email": "priya@example.com",
+  "district": "Delhi",
+  "skills": ["Java", "Spring Boot", "MySQL"],
+  "cgpa": 7.2
+}
